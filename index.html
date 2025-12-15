@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFG Identifier Validator - Automata Theory</title>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ============================================================================
+           Global Styles & Variables
+           ============================================================================ */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --error-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            
+            --text-primary: #2c3e50;
+            --text-light: #ffffff;
+            --text-muted: #7f8c8d;
+            
+            --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-bounce: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0c29;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ============================================================================
+           Animated Background with Glassmorphism
+           ============================================================================ */
+        .background-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .gradient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #667eea, #764ba2);
+            top: -250px;
+            left: -250px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #f093fb, #f5576c);
+            bottom: -200px;
+            right: -200px;
+            animation-delay: 5s;
+        }
+
+        .orb-3 {
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, #4facfe, #00f2fe);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(100px, -100px) scale(1.1); }
+            50% { transform: translate(-100px, 100px) scale(0.9); }
+            75% { transform: translate(100px, 100px) scale(1.05); }
+        }
+
+        .floating-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes float-particle {
+            0%, 100% { transform: translate(0, 0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+        }
+
+        /* ============================================================================
+           Container & Glass Cards
+           ============================================================================ */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--glass-shadow);
+            padding: 30px;
+            transition: var(--transition-smooth);
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ============================================================================
+           Title Bar
+           ============================================================================ */
+        .title-bar {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.8) 0%, rgba(118, 75, 162, 0.8) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            animation: fadeInDown 0.6s ease-out, pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 8px 32px 0 rgba(102, 126, 234, 0.4); }
+            50% { box-shadow: 0 8px 40px 0 rgba(118, 75, 162, 0.6); }
+        }
+
+        .title-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .title-icon {
+            font-size: 48px;
+            color: var(--text-light);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .title-bar h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        /* ============================================================================
+           Input Section
+           ============================================================================ */
+        .input-section {
+            animation-delay: 0.1s;
+        }
+
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-label i {
+            color: #667eea;
+            font-size: 20px;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 15px;
+        }
+
+        .input-field {
+            font-family: 'Fira Code', monospace;
+            font-size: 16px;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: var(--text-light);
+            outline: none;
+            transition: var(--transition-smooth);
+            backdrop-filter: blur(10px);
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-field:focus {
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+            transform: scale(1.02);
+        }
+
+        .validate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+            padding: 16px 35px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition-bounce);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .validate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .validate-btn:hover::before {
+            left: 100%;
+        }
+
+        .validate-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .validate-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .validate-btn i {
+            font-size: 18px;
+            animation: pulse-icon 2s infinite;
+        }
+
+        @keyframes pulse-icon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .input-hint {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-style: italic;
+        }
+
+        /* ============================================================================
+           Status Label
+           ============================================================================ */
+        .status-label {
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            animation-delay: 0.2s;
+        }
+
+        .status-icon {
+            font-size: 22px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .status-label.neutral {
+            background: linear-gradient(135deg, rgba(149, 165, 166, 0.8) 0%, rgba(127, 140, 141, 0.8) 100%);
+        }
+
+        .status-label.valid {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.8) 0%, rgba(46, 204, 113, 0.8) 100%);
+            animation: success-pulse 0.6s ease-out;
+        }
+
+        .status-label.invalid {
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.8) 0%, rgba(192, 57, 43, 0.8) 100%);
+            animation: shake 0.6s ease-out;
+        }
+
+        @keyframes success-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+
+        /* ============================================================================
+           Section Headers
+           ============================================================================ */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title i {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        .step-counter {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* ============================================================================
+           Derivation Output
+           ============================================================================ */
+        .derivation-section {
+            animation-delay: 0.3s;
+        }
+
+        .derivation-output {
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 350px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.8;
+            color: #ecf0f1;
+            transition: var(--transition-smooth);
+        }
+
+        .derivation-output::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        .derivation-output::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .derivation-output::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .derivation-output::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* ============================================================================
+           Tree Section
+           ============================================================================ */
+        .tree-section {
+            animation-delay: 0.4s;
+            min-height: 500px;
+        }
+
+        .tree-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transform: scale(1.1);
+        }
+
+        .canvas-container {
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            overflow: auto;
+            background: rgba(0, 0, 0, 0.2);
+            min-height: 400px;
+            backdrop-filter: blur(10px);
+        }
+
+        #treeCanvas {
+            display: block;
+            cursor: grab;
+            transition: var(--transition-smooth);
+        }
+
+        #treeCanvas:active {
+            cursor: grabbing;
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        /* ============================================================================
+           Empty States
+           ============================================================================ */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            padding: 40px;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            opacity: 0.5;
+            animation: float-gentle 3s infinite ease-in-out;
+        }
+
+        @keyframes float-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .empty-state p {
+            font-size: 15px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        /* ============================================================================
+           Grammar Rules Section
+           ============================================================================ */
+        .grammar-section {
+            animation-delay: 0.5s;
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.1);
+        }
+
+        .toggle-btn i {
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-btn.active i {
+            transform: rotate(180deg);
+        }
+
+        .grammar-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+
+        .grammar-content.expanded {
+            max-height: 500px;
+        }
+
+        .grammar-rules {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding-top: 20px;
+        }
+
+        .rule-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: var(--transition-smooth);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .rule-item:hover {
+            background: rgba(0, 0, 0, 0.4);
+            transform: translateX(10px);
+            border-left-color: #764ba2;
+        }
+
+        .non-terminal {
+            color: #4facfe;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .arrow {
+            color: #f5576c;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .production {
+            color: #00f2fe;
+            font-size: 14px;
+        }
+
+        /* ============================================================================
+           Responsive Design
+           ============================================================================ */
+        @media (max-width: 1024px) {
+            .container {
+                gap: 20px;
+            }
+            
+            .glass-card {
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            .input-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .title-bar h1 {
+                font-size: 24px;
+            }
+            
+            .title-icon {
+                font-size: 36px;
+            }
+            
+            .subtitle {
+                font-size: 12px;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .title-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .glass-card {
+                padding: 20px;
+            }
+            
+            .derivation-output {
+                font-size: 12px;
+                max-height: 250px;
+            }
+        }
+
+        /* ============================================================================
+           Utility Animations
+           ============================================================================ */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="background-animation">
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+        <div class="floating-particles" id="particles"></div>
+    </div>
+
+    <div class="container">
+        <!-- Title Bar with Icon -->
+        <header class="title-bar">
+            <div class="title-content">
+                <i class="fas fa-project-diagram title-icon"></i>
+                <div>
+                    <h1>Context-Free Grammar Validator</h1>
+                    <p class="subtitle">Automata Theory • Leftmost Derivation • Parse Tree Visualization</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Input Section with Glassmorphism -->
+        <section class="input-section glass-card">
+            <div class="input-wrapper">
+                <label for="identifierInput" class="input-label">
+                    <i class="fas fa-code"></i>
+                    Identifier Input
+                </label>
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="identifierInput" 
+                        class="input-field" 
+                        placeholder="myVariable_123"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <button id="validateBtn" class="validate-btn">
+                        <i class="fas fa-play-circle"></i>
+                        <span>Validate & Derive</span>
+                    </button>
+                </div>
+                <div class="input-hint">
+                    <i class="fas fa-info-circle"></i>
+                    Valid identifiers start with a letter or underscore
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Label with Animation -->
+        <div id="statusLabel" class="status-label glass-card neutral">
+            <i class="fas fa-lightbulb status-icon"></i>
+            <span class="status-text">Enter an identifier to validate</span>
+        </div>
+
+        <!-- Derivation Steps Section -->
+        <section class="derivation-section glass-card">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-list-ol"></i>
+                    Leftmost Derivation Steps
+                </h2>
+                <div class="step-counter" id="stepCounter">0 steps</div>
+            </div>
+            <div id="derivationOutput" class="derivation-output">
+                <div class="empty-state">
+                    <i class="fas fa-arrow-up"></i>
+                    <p>Enter an identifier above to see the derivation process</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Parse Tree Visualization Section -->
+        <section class="tree-section glass-card">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-sitemap"></i>
+                    Parse Tree Visualization
+                </h2>
+                <div class="tree-controls">
+                    <button id="zoomInBtn" class="control-btn" title="Zoom In">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button id="zoomOutBtn" class="control-btn" title="Zoom Out">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button id="resetViewBtn" class="control-btn" title="Reset View">
+                        <i class="fas fa-compress-arrows-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="canvas-container">
+                <canvas id="treeCanvas" width="1400" height="700"></canvas>
+                <div class="canvas-overlay" id="canvasOverlay">
+                    <div class="empty-state">
+                        <i class="fas fa-bezier-curve"></i>
+                        <p>Parse tree will appear here after validation</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grammar Rules Reference Card -->
+        <section class="grammar-section glass-card">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-book"></i>
+                    Grammar Rules Reference
+                </h2>
+                <button id="toggleGrammarBtn" class="toggle-btn">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            <div class="grammar-content" id="grammarContent">
+                <div class="grammar-rules">
+                    <div class="rule-item">
+                        <span class="non-terminal">&lt;identifier&gt;</span>
+                        <span class="arrow">→</span>
+                        <span class="production">&lt;letter&gt; &lt;tail&gt; | &lt;other&gt; &lt;tail&gt;</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="non-terminal">&lt;tail&gt;</span>
+                        <span class="arrow">→</span>
+                        <span class="production">&lt;letter&gt; &lt;tail&gt; | &lt;digit&gt; &lt;tail&gt; | &lt;other&gt; &lt;tail&gt; | ε</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="non-terminal">&lt;letter&gt;</span>
+                        <span class="arrow">→</span>
+                        <span class="production">a | b | c | ... | z | A | B | ... | Z</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="non-terminal">&lt;digit&gt;</span>
+                        <span class="arrow">→</span>
+                        <span class="production">0 | 1 | 2 | ... | 9</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="non-terminal">&lt;other&gt;</span>
+                        <span class="arrow">→</span>
+                        <span class="production">_</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /**
+         * CFG Identifier Validator - Enhanced Web Application
+         * Modern UI with Animations and Interactive Features
+         */
+
+        // ============================================================================
+        // Particle System for Background
+        // ============================================================================
+        class ParticleSystem {
+            constructor() {
+                this.particles = [];
+                this.container = document.getElementById('particles');
+                this.createParticles();
+            }
+            
+            createParticles() {
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.style.position = 'absolute';
+                    particle.style.width = Math.random() * 4 + 'px';
+                    particle.style.height = particle.style.width;
+                    particle.style.background = 'rgba(255, 255, 255, 0.5)';
+                    particle.style.borderRadius = '50%';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    
+                    const duration = Math.random() * 10 + 10;
+                    const delay = Math.random() * 5;
+                    const moveX = Math.random() * 200 - 100;
+                    const moveY = Math.random() * 200 - 100;
+                    
+                    particle.style.animation = `floatParticle${i} ${duration}s infinite ease-in-out ${delay}s`;
+                    
+                    // Create unique keyframe for each particle
+                    const keyframes = `
+                        @keyframes floatParticle${i} {
+                            0%, 100% { transform: translate(0, 0); opacity: 0; }
+                            10% { opacity: 1; }
+                            90% { opacity: 1; }
+                            100% { transform: translate(${moveX}px, ${moveY}px); opacity: 0; }
+                        }
+                    `;
+                    
+                    const style = document.createElement('style');
+                    style.textContent = keyframes;
+                    document.head.appendChild(style);
+                    
+                    this.container.appendChild(particle);
+                }
+            }
+        }
+
+        // ============================================================================
+        // ParseTreeNode Class
+        // ============================================================================
+        class ParseTreeNode {
+            constructor(symbol, parent = null) {
+                this.symbol = symbol;
+                this.parent = parent;
+                this.children = [];
+                this.x = 0;
+                this.y = 0;
+            }
+            
+            addChild(child) {
+                child.parent = this;
+                this.children.push(child);
+            }
+            
+            isTerminal() {
+                return !(this.symbol.startsWith('<') && this.symbol.endsWith('>')) && this.symbol !== 'ε';
+            }
+        }
+
+        // ============================================================================
+        // CFGParser Class
+        // ============================================================================
+        class CFGParser {
+            constructor() {
+                this.rules = {
+                    '<identifier>': [
+                        ['<letter>', '<tail>'],
+                        ['<other>', '<tail>']
+                    ],
+                    '<tail>': [
+                        ['<letter>', '<tail>'],
+                        ['<digit>', '<tail>'],
+                        ['<other>', '<tail>'],
+                        ['ε']
+                    ],
+                    '<letter>': this._generateLetterRules(),
+                    '<digit>': this._generateDigitRules(),
+                    '<other>': [['_']]
+                };
+                
+                this.derivationSteps = [];
+                this.parseTreeRoot = null;
+            }
+            
+            _generateLetterRules() {
+                const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                return letters.split('').map(c => [c]);
+            }
+            
+            _generateDigitRules() {
+                const digits = '0123456789';
+                return digits.split('').map(c => [c]);
+            }
+            
+            getRuleDescription(nonTerminal, expansion) {
+                const expansionStr = expansion.join(' ') || 'ε';
+                return `${nonTerminal} → ${expansionStr}`;
+            }
+            
+            validateAndDerive(inputString) {
+                if (!inputString || inputString.length === 0) {
+                    return { isValid: false, steps: ['Error: Empty input'] };
+                }
+                
+                this.derivationSteps = [];
+                this.parseTreeRoot = new ParseTreeNode('<identifier>');
+                
+                let currentForm = ['<identifier>'];
+                let inputIndex = 0;
+                let stepCount = 0;
+                const frontier = [this.parseTreeRoot];
+                
+                this.derivationSteps.push({
+                    form: [...currentForm],
+                    rule: 'Start symbol'
+                });
+                
+                const maxSteps = inputString.length * 10;
+                
+                while (stepCount < maxSteps) {
+                    stepCount++;
+                    
+                    let leftmostNtIdx = -1;
+                    let leftmostNt = null;
+                    
+                    for (let idx = 0; idx < currentForm.length; idx++) {
+                        if (currentForm[idx].startsWith('<') && currentForm[idx].endsWith('>')) {
+                            leftmostNtIdx = idx;
+                            leftmostNt = currentForm[idx];
+                            break;
+                        }
+                    }
+                    
+                    if (leftmostNt === null) {
+                        const matchedString = currentForm.filter(s => s !== 'ε').join('');
+                        if (matchedString === inputString) {
+                            return { isValid: true, steps: this._formatDerivationSteps() };
+                        } else {
+                            return { 
+                                isValid: false, 
+                                steps: [`Error: Derived '${matchedString}' ≠ '${inputString}'`] 
+                            };
+                        }
+                    }
+                    
+                    let expansion;
+                    if (inputIndex >= inputString.length) {
+                        if (leftmostNt === '<tail>') {
+                            expansion = ['ε'];
+                        } else {
+                            return { 
+                                isValid: false, 
+                                steps: [`Error: Input exhausted but ${leftmostNt} remains`] 
+                            };
+                        }
+                    } else {
+                        const lookaheadChar = inputString[inputIndex];
+                        expansion = this._selectRule(leftmostNt, lookaheadChar, inputIndex, inputString);
+                        
+                        if (expansion === null) {
+                            return { 
+                                isValid: false, 
+                                steps: [`Error: No valid rule for ${leftmostNt} with lookahead '${lookaheadChar}'`] 
+                            };
+                        }
+                    }
+                    
+                    const ruleDesc = this.getRuleDescription(leftmostNt, expansion);
+                    const currentFrontierNode = frontier.shift();
+                    
+                    for (const symbol of expansion) {
+                        const childNode = new ParseTreeNode(symbol, currentFrontierNode);
+                        currentFrontierNode.addChild(childNode);
+                        if (symbol.startsWith('<') && symbol.endsWith('>')) {
+                            frontier.push(childNode);
+                        }
+                    }
+                    
+                    const newForm = [
+                        ...currentForm.slice(0, leftmostNtIdx),
+                        ...expansion,
+                        ...currentForm.slice(leftmostNtIdx + 1)
+                    ];
+                    currentForm = newForm;
+                    
+                    this.derivationSteps.push({
+                        form: [...currentForm],
+                        rule: ruleDesc
+                    });
+                    
+                    if (expansion[0] !== 'ε') {
+                        for (const symbol of expansion) {
+                            if (!(symbol.startsWith('<') && symbol.endsWith('>'))) {
+                                if (symbol === '_' || /[a-zA-Z0-9]/.test(symbol)) {
+                                    inputIndex++;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                return { 
+                    isValid: false, 
+                    steps: [`Error: Max derivation steps (${maxSteps}) exceeded`] 
+                };
+            }
+            
+            _selectRule(nonTerminal, lookahead, inputIndex, fullInput) {
+                if (nonTerminal === '<identifier>') {
+                    if (/[a-zA-Z]/.test(lookahead)) {
+                        return ['<letter>', '<tail>'];
+                    } else if (lookahead === '_') {
+                        return ['<other>', '<tail>'];
+                    }
+                } else if (nonTerminal === '<tail>') {
+                    if (inputIndex >= fullInput.length) {
+                        return ['ε'];
+                    } else if (/[a-zA-Z]/.test(lookahead)) {
+                        return ['<letter>', '<tail>'];
+                    } else if (/[0-9]/.test(lookahead)) {
+                        return ['<digit>', '<tail>'];
+                    } else if (lookahead === '_') {
+                        return ['<other>', '<tail>'];
+                    }
+                } else if (nonTerminal === '<letter>') {
+                    if (/[a-zA-Z]/.test(lookahead)) {
+                        return [lookahead];
+                    }
+                } else if (nonTerminal === '<digit>') {
+                    if (/[0-9]/.test(lookahead)) {
+                        return [lookahead];
+                    }
+                } else if (nonTerminal === '<other>') {
+                    if (lookahead === '_') {
+                        return ['_'];
+                    }
+                }
+                
+                return null;
+            }
+            
+            _formatDerivationSteps() {
+                return this.derivationSteps.map((step, idx) => {
+                    const formStr = step.form.join(' ');
+                    if (idx === 0) {
+                        return `Step ${idx}: ${formStr}`;
+                    } else {
+                        return `Step ${idx}: ${formStr}  [${step.rule}]`;
+                    }
+                });
+            }
+        }
+
+        // ============================================================================
+        // Enhanced IdentifierValidatorApp Class
+        // ============================================================================
+        class IdentifierValidatorApp {
+            constructor() {
+                this.parser = new CFGParser();
+                this.canvas = document.getElementById('treeCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.zoomLevel = 1.0;
+                
+                this.particleSystem = new ParticleSystem();
+                this._initializeEventListeners();
+                this._setupGrammarToggle();
+            }
+            
+            _initializeEventListeners() {
+                const inputField = document.getElementById('identifierInput');
+                const validateBtn = document.getElementById('validateBtn');
+                
+                validateBtn.addEventListener('click', () => this.validateIdentifier());
+                inputField.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.validateIdentifier();
+                    }
+                });
+                
+                // Zoom controls
+                document.getElementById('zoomInBtn').addEventListener('click', () => this.zoomIn());
+                document.getElementById('zoomOutBtn').addEventListener('click', () => this.zoomOut());
+                document.getElementById('resetViewBtn').addEventListener('click', () => this.resetView());
+                
+                this._setupCanvasPanning();
+            }
+            
+            _setupGrammarToggle() {
+                const toggleBtn = document.getElementById('toggleGrammarBtn');
+                const grammarContent = document.getElementById('grammarContent');
+                
+                toggleBtn.addEventListener('click', () => {
+                    toggleBtn.classList.toggle('active');
+                    grammarContent.classList.toggle('expanded');
+                });
+            }
+            
+            _setupCanvasPanning() {
+                let isPanning = false;
+                let startX, startY, scrollLeft, scrollTop;
+                const container = this.canvas.parentElement;
+                
+                container.addEventListener('mousedown', (e) => {
+                    isPanning = true;
+                    startX = e.pageX - container.offsetLeft;
+                    startY = e.pageY - container.offsetTop;
+                    scrollLeft = container.scrollLeft;
+                    scrollTop = container.scrollTop;
+                });
+                
+                container.addEventListener('mouseleave', () => {
+                    isPanning = false;
+                });
+                
+                container.addEventListener('mouseup', () => {
+                    isPanning = false;
+                });
+                
+                container.addEventListener('mousemove', (e) => {
+                    if (!isPanning) return;
+                    e.preventDefault();
+                    const x = e.pageX - container.offsetLeft;
+                    const y = e.pageY - container.offsetTop;
+                    const walkX = (x - startX) * 1.5;
+                    const walkY = (y - startY) * 1.5;
+                    container.scrollLeft = scrollLeft - walkX;
+                    container.scrollTop = scrollTop - walkY;
+                });
+            }
+            
+            zoomIn() {
+                this.zoomLevel = Math.min(this.zoomLevel + 0.2, 2.0);
+                this.drawParseTree();
+            }
+            
+            zoomOut() {
+                this.zoomLevel = Math.max(this.zoomLevel - 0.2, 0.5);
+                this.drawParseTree();
+            }
+            
+            resetView() {
+                this.zoomLevel = 1.0;
+                this.drawParseTree();
+                this.canvas.parentElement.scrollLeft = 0;
+                this.canvas.parentElement.scrollTop = 0;
+            }
+            
+            validateIdentifier() {
+                const inputField = document.getElementById('identifierInput');
+                const statusLabel = document.getElementById('statusLabel');
+                const statusIcon = statusLabel.querySelector('.status-icon');
+                const statusText = statusLabel.querySelector('.status-text');
+                const derivationOutput = document.getElementById('derivationOutput');
+                const canvasOverlay = document.getElementById('canvasOverlay');
+                const stepCounter = document.getElementById('stepCounter');
+                
+                const inputText = inputField.value.trim();
+                
+                derivationOutput.innerHTML = '';
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                canvasOverlay.style.opacity = '1';
+                
+                if (!inputText) {
+                    statusIcon.className = 'fas fa-exclamation-triangle status-icon';
+                    statusText.textContent = 'Error: Please enter an identifier';
+                    statusLabel.className = 'status-label glass-card invalid';
+                    derivationOutput.innerHTML = '<div class="empty-state"><i class="fas fa-arrow-up"></i><p>Enter an identifier above to see the derivation process</p></div>';
+                    return;
+                }
+                
+                const result = this.parser.validateAndDerive(inputText);
+                
+                // Animate derivation steps appearing
+                this._animateDerivationSteps(result.steps, derivationOutput);
+                
+                // Update step counter
+                stepCounter.textContent = `${result.steps.length} steps`;
+                stepCounter.classList.add('fade-in');
+                
+                if (result.isValid) {
+                    statusIcon.className = 'fas fa-check-circle status-icon';
+                    statusText.textContent = `'${inputText}' is a VALID identifier`;
+                    statusLabel.className = 'status-label glass-card valid';
+                    
+                    setTimeout(() => {
+                        canvasOverlay.style.opacity = '0';
+                        this.drawParseTree();
+                    }, 500);
+                } else {
+                    statusIcon.className = 'fas fa-times-circle status-icon';
+                    statusText.textContent = `'${inputText}' is INVALID`;
+                    statusLabel.className = 'status-label glass-card invalid';
+                }
+            }
+            
+            _animateDerivationSteps(steps, container) {
+                container.textContent = '';
+                steps.forEach((step, index) => {
+                    setTimeout(() => {
+                        const stepLine = document.createElement('div');
+                        stepLine.textContent = step;
+                        stepLine.style.opacity = '0';
+                        stepLine.style.transform = 'translateX(-20px)';
+                        stepLine.style.transition = 'all 0.3s ease-out';
+                        container.appendChild(stepLine);
+                        
+                        requestAnimationFrame(() => {
+                            stepLine.style.opacity = '1';
+                            stepLine.style.transform = 'translateX(0)';
+                        });
+                    }, index * 100);
+                });
+            }
+            
+            drawParseTree() {
+                if (!this.parser.parseTreeRoot) return;
+                
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.save();
+                this.ctx.scale(this.zoomLevel, this.zoomLevel);
+                
+                this.calculateTreePositions(this.parser.parseTreeRoot);
+                this.drawTreeRecursive(this.parser.parseTreeRoot);
+                
+                this.ctx.restore();
+            }
+            
+            calculateTreePositions(node, depth = 0, leftOffset = 50) {
+                node.y = depth * 80 + 40;
+                
+                if (node.children.length === 0) {
+                    node.x = leftOffset;
+                    return leftOffset + 80;
+                }
+                
+                let childLeft = leftOffset;
+                for (const child of node.children) {
+                    childLeft = this.calculateTreePositions(child, depth + 1, childLeft);
+                }
+                
+                if (node.children.length > 0) {
+                    node.x = (node.children[0].x + node.children[node.children.length - 1].x) / 2;
+                }
+                
+                return childLeft;
+            }
+            
+            drawTreeRecursive(node) {
+                let fillColor, textColor, glowColor;
+                
+                if (node.symbol === 'ε') {
+                    fillColor = '#95a5a6';
+                    textColor = 'white';
+                    glowColor = 'rgba(149, 165, 166, 0.5)';
+                } else if (node.isTerminal()) {
+                    fillColor = '#2ecc71';
+                    textColor = 'white';
+                    glowColor = 'rgba(46, 204, 113, 0.6)';
+                } else {
+                    fillColor = '#3498db';
+                    textColor = 'white';
+                    glowColor = 'rgba(52, 152, 219, 0.6)';
+                }
+                
+                // Draw edges with gradient
+                for (const child of node.children) {
+                    const gradient = this.ctx.createLinearGradient(node.x, node.y, child.x, child.y);
+                    gradient.addColorStop(0, '#667eea');
+                    gradient.addColorStop(1, '#764ba2');
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(node.x, node.y + 15);
+                    this.ctx.lineTo(child.x, child.y - 15);
+                    this.ctx.strokeStyle = gradient;
+                    this.ctx.lineWidth = 3;
+                    this.ctx.shadowBlur = 10;
+                    this.ctx.shadowColor = 'rgba(102, 126, 234, 0.5)';
+                    this.ctx.stroke();
+                    this.ctx.shadowBlur = 0;
+                    
+                    this.drawTreeRecursive(child);
+                }
+                
+                const radius = 30;
+                
+                // Draw glow effect
+                this.ctx.beginPath();
+                this.ctx.arc(node.x, node.y, radius + 5, 0, 2 * Math.PI);
+                this.ctx.fillStyle = glowColor;
+                this.ctx.shadowBlur = 20;
+                this.ctx.shadowColor = glowColor;
+                this.ctx.fill();
+                this.ctx.shadowBlur = 0;
+                
+                // Draw node with gradient
+                const nodeGradient = this.ctx.createRadialGradient(node.x - 10, node.y - 10, 0, node.x, node.y, radius);
+                nodeGradient.addColorStop(0, this._lightenColor(fillColor, 20));
+                nodeGradient.addColorStop(1, fillColor);
+                
+                this.ctx.beginPath();
+                this.ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI);
+                this.ctx.fillStyle = nodeGradient;
+                this.ctx.fill();
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                // Draw label with shadow
+                let displayText = node.symbol;
+                if (displayText.length > 12) {
+                    displayText = displayText.substring(0, 10) + '...';
+                }
+                
+                this.ctx.fillStyle = textColor;
+                this.ctx.font = 'bold 14px Inter';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.shadowBlur = 2;
+                this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                this.ctx.fillText(displayText, node.x, node.y);
+                this.ctx.shadowBlur = 0;
+            }
+            
+            _lightenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255))
+                    .toString(16).slice(1);
+            }
+        }
+
+        // ============================================================================
+        // Application Entry Point
+        // ============================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            new IdentifierValidatorApp();
+        });
+    </script>
+</body>
+</html>
